@@ -4,8 +4,12 @@ import pandas as pd
 import os
 from scipy.stats import f_oneway
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+audio_folder = os.path.join(BASE_DIR, "data", "wav_files")
 
-audio_folder = r"C:\Users\arush\Downloads\HLS-CMDS, extract\HS\HS"
+print("BASE_DIR:", BASE_DIR)
+print("AUDIO FOLDER:", audio_folder)
+print("EXISTS?", os.path.exists(audio_folder))
 
 def extract_mfcc_features(audio, sr, n_mfcc=13):
 
@@ -58,8 +62,8 @@ for filename in os.listdir(audio_folder):
             print("Failed:", filename, e)
             continue
 
-  
-metadata = pd.read_csv(r"C:\Users\arush\Downloads\HLS-CMDS, extract\HS.csv")
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+metadata = pd.read_csv(os.path.join(BASE_DIR,"data", "ProjectHeartsoundsUCI.csv"))
 metadata["file"] = metadata["Heart Sound ID"] + ".wav"
 
 df = pd.DataFrame(rows)
@@ -67,15 +71,26 @@ print(df.head())
 print(df.columns)
 
 df = df.merge(metadata, on="file")
-# alternate/hides path/name df["path"] = df["path"].apply(lambda x: os.path.basename(x))
+df = df.rename(columns={
+    "energy_x": "energy",
+    "mean_amp_x": "mean_amp",
+    "std_amp_x": "std_amp",
+    "max_amp_x": "max_amp",
+    "duration_x": "duration",
+    "sr_x": "sr"
+})
+df = df.rename(columns={"Heart Sound Type": "HeartSound"})
+df = df.drop(columns=[col for col in df.columns if col.endswith("_y")])
+df["path"] = df["path"].apply(lambda x: os.path.basename(x))
 df = df.drop(columns=["path"])
 print(df)
-
 df.to_csv("ProjectHeartsoundsUCI.csv", index=False)
-df = df.rename(columns={"Heart Sound Type": "HeartSound"})
+
 print(df["HeartSound"].value_counts())
+
 grouped = df.groupby("HeartSound").mean(numeric_only=True)
 print(grouped)
+
 print(grouped.sort_values("energy"))
 import seaborn as sns
 import matplotlib.pyplot as plt
@@ -92,8 +107,8 @@ fig3=plt.figure(figsize=(10,6))
 sns.boxplot(data=df, x="HeartSound", y="max_amp")
 plt.xticks(rotation=45)
 
-audio, sr = librosa.load(file_path)
-
+example_file = os.path.join(audio_folder, os.listdir(audio_folder)[0])
+audio, sr = librosa.load(example_file)
 mfccs = librosa.feature.mfcc(y=audio, sr=sr, n_mfcc=13)
 
 fig4=plt.figure(figsize=(10, 4))
@@ -145,3 +160,4 @@ print(bottom5)
 
 plt.show()
 plt.close("all")
+
